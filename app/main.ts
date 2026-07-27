@@ -65,7 +65,28 @@ async function main() {
     // console.log(`Function name: ${functionName}`);
     // console.log(`Arguments: ${JSON.stringify(args)}`);
 
-    return `${functionName}(${JSON.stringify(args)})`;
+    const result = eval(`${functionName}(args)`);
+
+    const followUpResponse = await client.chat.completions.create({
+      model: model,
+      messages: [
+        { role: "user", content: prompt },
+        {
+          role: "assistant",
+          content: `The result of the function call is: ${result}`,
+        },
+      ],
+    });
+
+    if (
+      !followUpResponse.choices ||
+      followUpResponse.choices.length === 0 ||
+      !followUpResponse.choices[0].message.content
+    ) {
+      throw new Error("no choices in follow-up response");
+    }
+
+    console.log(followUpResponse.choices[0].message.content);
   } else {
     console.log(response.choices[0].message.content);
   }
