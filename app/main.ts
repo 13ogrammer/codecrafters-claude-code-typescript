@@ -60,30 +60,32 @@ async function main() {
       tool_calls: response.choices[0].message.tool_calls,
     });
 
-    const toolCalls = response.choices[0].message.tool_calls;
+    const toolCalls = response.choices[0].message.tool_calls ?? [];
 
-    if (toolCalls && toolCalls.length > 0) {
-      if (
-        toolCalls[0].type === "function" &&
-        toolCalls[0].function.name === "Read"
-      ) {
-        const functionArguments = JSON.parse(toolCalls[0].function.arguments);
+    if (toolCalls.length === 0) {
+      const message = response.choices[0].message;
+      if (message.content) {
+        process.stdout.write(message.content);
+        process.exit(0);
+      }
+    }
+
+    for (const toolCall of toolCalls) {
+      if (toolCall.type !== "function") {
+        console.error("Unsupported tool call type", toolCall.type);
+        continue;
+      }
+
+      if (toolCall.function.name === "Read") {
+        const functionArguments = JSON.parse(toolCall.function.arguments);
         const filePath = functionArguments.file_path;
         const fileContents = await Bun.file(filePath).text();
 
         messages.push({
           role: "tool",
-          tool_call_id: toolCalls[0].id,
+          tool_call_id: toolCall.id,
           content: fileContents,
         });
-      } else {
-        console.error("No tool call found for this command", toolCalls);
-      }
-    } else {
-      const message = response.choices[0].message;
-      if (message.content) {
-        process.stdout.write(message.content);
-        process.exit(0);
       }
     }
   }
