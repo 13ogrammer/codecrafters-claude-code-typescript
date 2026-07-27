@@ -62,8 +62,10 @@ async function main() {
     const functionName = tool.function.name;
     const args = JSON.parse(tool.function.arguments);
 
-    console.log(`Function name: ${functionName}`);
-    console.log(`Arguments: ${JSON.stringify(args)}`);
+    // console.log(`Function name: ${functionName}`);
+    // console.log(`Arguments: ${JSON.stringify(args)}`);
+
+    return `${functionName}(${JSON.stringify(args)})`;
   } else {
     console.log(response.choices[0].message.content);
   }
