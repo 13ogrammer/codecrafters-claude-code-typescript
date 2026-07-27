@@ -1,3 +1,4 @@
+import Bun from "bun";
 import OpenAI from "openai";
 
 async function main() {
@@ -47,48 +48,25 @@ async function main() {
     throw new Error("no choices in response");
   }
 
-  // You can use print statements as follows for debugging, they'll be visible when running tests.
-  // console.log(JSON.stringify(response, null, 2));
+  const toolCalls = response.choices[0].message.tool_calls;
 
-  // TODO: Uncomment the lines below to pass the first stage
-  if (
-    response.choices[0].message.tool_calls &&
-    response.choices[0].message.tool_calls.length >= 1
-  ) {
-    const tool = response.choices[0].message.tool_calls[0];
-    if (tool.type !== "function") {
-      throw new Error("no function in tool call");
-    }
-    const functionName = tool.function.name;
-    const args = JSON.parse(tool.function.arguments);
-
-    // console.log(`Function name: ${functionName}`);
-    // console.log(`Arguments: ${JSON.stringify(args)}`);
-
-    const result = eval(`${functionName}(args)`);
-
-    const followUpResponse = await client.chat.completions.create({
-      model: model,
-      messages: [
-        { role: "user", content: prompt },
-        {
-          role: "assistant",
-          content: `The result of the function call is: ${result}`,
-        },
-      ],
-    });
-
+  if (toolCalls && toolCalls.length > 0) {
     if (
-      !followUpResponse.choices ||
-      followUpResponse.choices.length === 0 ||
-      !followUpResponse.choices[0].message.content
+      toolCalls[0].type === "function" &&
+      toolCalls[0].function.name === "Read"
     ) {
-      throw new Error("no choices in follow-up response");
+      const functionArguments = JSON.parse(toolCalls[0].function.arguments);
+      const filePath = functionArguments.file_path;
+      const fileContents = await Bun.file(filePath).text();
+      process.stdout.write(fileContents);
+    } else {
+      console.error("No tool call found for this command", toolCalls);
     }
-
-    console.log(followUpResponse.choices[0].message.content);
   } else {
-    console.log(response.choices[0].message.content);
+    const message = response.choices[0].message;
+    if (message.content) {
+      process.stdout.write(message.content);
+    }
   }
 
   process.exit(0);
