@@ -47,6 +47,27 @@ async function main() {
             },
           },
         },
+        {
+          type: "function",
+          function: {
+            name: "Write",
+            description: "Write a file to the local filesystem",
+            parameters: {
+              type: "object",
+              required: ["file_path", "content"],
+              properties: {
+                file_path: {
+                  type: "string",
+                  description: "The path to the file to write",
+                },
+                content: {
+                  type: "string",
+                  description: "The content to write to the file",
+                },
+              },
+            },
+          },
+        },
       ],
     });
 
@@ -85,6 +106,21 @@ async function main() {
           role: "tool",
           tool_call_id: toolCall.id,
           content: fileContents,
+        });
+      }
+
+      if (toolCall.function.name === "Write") {
+        const functionArguments = JSON.parse(toolCall.function.arguments);
+        const filePath = functionArguments.file_path;
+        const content = functionArguments.content;
+
+        const file = Bun.file(filePath);
+        await Bun.write(file, content);
+
+        messages.push({
+          role: "tool",
+          tool_call_id: toolCall.id,
+          content: `Wrote to ${filePath}`,
         });
       }
     }
