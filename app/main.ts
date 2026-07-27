@@ -5,6 +5,7 @@ async function main() {
   const apiKey = process.env.OPENROUTER_API_KEY;
   const baseURL =
     process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1";
+  const model = process.env.MODEL ?? "anthropic/claude-haiku-4.5";
 
   if (!apiKey) {
     throw new Error("OPENROUTER_API_KEY is not set");
@@ -19,7 +20,7 @@ async function main() {
   });
 
   const response = await client.chat.completions.create({
-    model: "ollama/llama3.2:3b",
+    model: model,
     messages: [{ role: "user", content: prompt }],
     tools: [
       {
