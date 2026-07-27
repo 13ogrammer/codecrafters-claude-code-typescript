@@ -48,7 +48,8 @@ async function main() {
   }
 
   // You can use print statements as follows for debugging, they'll be visible when running tests.
-  console.error("Logs from your program will appear here!");
+  // console.error("Logs from your program will appear here!");
+  console.log("Response from the model:", response.choices[0].message);
 
   // TODO: Uncomment the lines below to pass the first stage
   console.log(response.choices[0].message.tool_calls?.length ?? 0);
