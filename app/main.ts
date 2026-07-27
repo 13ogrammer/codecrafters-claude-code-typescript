@@ -2,13 +2,9 @@ import OpenAI from "openai";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const baseURL =
-    process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1";
+  const apiKey = process.env.OLLAMA_API_KEY ?? "ollama";
+  const baseURL = process.env.OLLAMA_BASE_URL ?? "http://localhost:11434/v1";
 
-  if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY is not set");
-  }
   if (flag !== "-p" || !prompt) {
     throw new Error("error: -p flag is required");
   }
@@ -19,8 +15,27 @@ async function main() {
   });
 
   const response = await client.chat.completions.create({
-    model: "anthropic/claude-haiku-4.5",
+    model: "llama3.2:3b",
     messages: [{ role: "user", content: prompt }],
+    tools: [
+      {
+        type: "function",
+        function: {
+          name: "Read",
+          description: "Read a file from the local filesystem",
+          parameters: {
+            type: "object",
+            properties: {
+              file_path: {
+                type: "string",
+                description: "The path to the file to read",
+              },
+            },
+            required: ["file_path"],
+          },
+        },
+      },
+    ],
   });
 
   if (!response.choices || response.choices.length === 0) {
@@ -28,10 +43,11 @@ async function main() {
   }
 
   // You can use print statements as follows for debugging, they'll be visible when running tests.
-  console.error("Logs from your program will appear here!");
+  // console.error("Logs from your program will appear here!");
 
   // TODO: Uncomment the lines below to pass the first stage
-  console.log(response.choices[0].message.content);
+  // console.log(JSON.stringify(response, null, 2));
+  console.log(response.choices[0].message.tool_calls?.length ?? 0);
 }
 
 main();
