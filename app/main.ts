@@ -48,6 +48,8 @@ async function main() {
   // TODO: Uncomment the lines below to pass the first stage
   // console.log(JSON.stringify(response, null, 2));
   console.log(response.choices[0].message.tool_calls?.length ?? 0);
+
+  process.exit(0);
 }
 
 main();
