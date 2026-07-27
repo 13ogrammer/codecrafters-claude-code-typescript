@@ -37,13 +37,13 @@ async function main() {
             description: "Read a file from the local filesystem",
             parameters: {
               type: "object",
+              required: ["file_path"],
               properties: {
                 file_path: {
                   type: "string",
                   description: "The path to the file to read",
                 },
               },
-              required: ["file_path"],
             },
           },
         },
@@ -63,6 +63,23 @@ async function main() {
                 content: {
                   type: "string",
                   description: "The content to write to the file",
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "function",
+          function: {
+            name: "Bash",
+            description: "Run a bash command on the local system",
+            parameters: {
+              type: "object",
+              required: ["command"],
+              properties: {
+                command: {
+                  type: "string",
+                  description: "The bash command to run",
                 },
               },
             },
@@ -122,6 +139,30 @@ async function main() {
           tool_call_id: toolCall.id,
           content: `Wrote to ${filePath}`,
         });
+      }
+
+      if (toolCall.function.name === "Bash") {
+        const functionArguments = JSON.parse(toolCall.function.arguments);
+        const command = functionArguments.command;
+
+        const { stdout, stderr } = Bun.spawnSync(["bash", "-c", command], {
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+
+        if (stderr.length > 0) {
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: `Error running command "${command}": ${stderr.toString()}`,
+          });
+        } else {
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: stdout.toString(),
+          });
+        }
       }
     }
   }
