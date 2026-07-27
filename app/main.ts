@@ -19,7 +19,7 @@ async function main() {
   });
 
   const response = await client.chat.completions.create({
-    model: "llama3.2:3b",
+    model: "ollama/llama3.2:3b",
     messages: [{ role: "user", content: prompt }],
     tools: [
       {
